@@ -181,7 +181,7 @@ Eq(Txt.ParseDate("10/12/2026 14:30"), new DateTime(2026, 12, 10, 14, 30, 0), "da
 Eq(Txt.ParseDate("libera"), null, "non è una data");
 var histRoot = Path.Combine(Path.GetTempPath(), "AccessPdfTestHistory");
 if (Directory.Exists(histRoot)) Directory.Delete(histRoot, true);
-Dataset Hds(params string[][] rows) => new() { Path = @"C:\prova\iscrizioni.mdb", Table = "iscritti", Columns = new() { "id", "cognome", "corso", "inserita" },
+Dataset Hds(params string[][] rows) => new() { Path = Path.Combine(Path.GetTempPath(), "prova", "iscrizioni.mdb"), Table = "iscritti", Columns = new() { "id", "cognome", "corso", "inserita" },
     AutoNumberColumns = new() { "id" }, Rows = rows.Select(r => (string[])r.Clone()).ToList() };
 var v1 = Hds(new[] { "1", "ROSSI", "NUOTO", "01/11/2026" }, new[] { "2", "BIANCHI", "YOGA", "15/11/2026" });
 var v2 = Hds(new[] { "1", "ROSSI", "NUOTO", "01/11/2026" }, new[] { "2", "BIANCHI", "PILATES", "15/11/2026" },
@@ -228,22 +228,24 @@ var hjson = ExtractionSpec.FromJson(new ExtractionSpec { Highlight = new() { Ena
 Check(hjson.Highlight.Enabled && hjson.Highlight.Days == 3 && hjson.Highlight.DateColumn == "inserita", "profilo: evidenziazione");
 // storico condiviso: più "computer" (thread) scrivono insieme sulla stessa cartella
 var nas = Path.Combine(histRoot, "nas");
-var shared = new HistoryStore(@"C:\nas\iscrizioni.mdb", "iscritti", nas, shared: true);
+// percorso valido su Windows e Linux (un percorso «C:\…» su Linux sarebbe un solo nome di file)
+var nasDbPath = Path.Combine(Path.GetTempPath(), "nas", "iscrizioni.mdb");
+var shared = new HistoryStore(nasDbPath, "iscritti", nas, shared: true);
 Check(shared.Shared && Path.GetFileName(shared.Base) == ".iscrizioni.mdb.accesspdf", "cartella condivisa accanto al database");
 var workers = Enumerable.Range(0, 8).Select(w => Task.Run(() =>
 {
-    for (int k = 0; k < 25; k++) new HistoryStore(@"C:\nas\iscrizioni.mdb", "iscritti", nas, shared: true).UpdateManual("id", m => m[$"{w}-{k}"] = true);
+    for (int k = 0; k < 25; k++) new HistoryStore(nasDbPath, "iscritti", nas, shared: true).UpdateManual("id", m => m[$"{w}-{k}"] = true);
 })).ToArray();
 Task.WaitAll(workers);
 Eq(shared.LoadManual("id").Count, 200, "scelte manuali da 8 computer insieme: nessuna persa");
-var takers = Enumerable.Range(0, 6).Select(_ => Task.Run(() => new HistoryStore(@"C:\nas\iscrizioni.mdb", "iscritti", nas, shared: true).Take(v2, 6))).ToArray();
+var takers = Enumerable.Range(0, 6).Select(_ => Task.Run(() => new HistoryStore(nasDbPath, "iscritti", nas, shared: true).Take(v2, 6))).ToArray();
 Task.WaitAll(takers);
 Check(takers.Count(t => t.Result) == 1 && shared.List().Count == 1, "6 fotografie contemporanee dello stesso stato: una sola salvata");
 Check(Directory.GetFiles(shared.Dir, "*.tmp").Length == 0, "nessun file temporaneo rimasto");
 Check(File.ReadAllLines(shared.LogPath).Length == 1 && File.ReadAllText(shared.LogPath).Contains(Environment.MachineName), "registro comune con il nome del computer");
 shared.UpdateConfig(c => c.Months = 3);
 Eq(shared.Months(6), 3, "mesi da conservare decisi nella configurazione comune");
-Eq(new HistoryStore(@"C:\nas\iscrizioni.mdb", "", nas, shared: false).Months(6), 6, "storico locale: mesi delle impostazioni");
+Eq(new HistoryStore(nasDbPath, "", nas, shared: false).Months(6), 6, "storico locale: mesi delle impostazioni");
 
 // controllo continuo: due "computer" controllano lo stesso database (copia di un .mdb vero, se indicato)
 if (args.Length >= 1)
