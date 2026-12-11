@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=AccessPDF Extractor
+GenericName=Access to PDF extractor
+GenericName[it]=Estrazione da Access a PDF
+Comment=Filtered extraction from Access databases (.mdb/.accdb) to protected PDF
+Comment[it]=Estrazione filtrata da database Access (.mdb/.accdb) a PDF protetto
+Exec=AccessPdfExtractor
+Icon=accesspdf-extractor
+Terminal=false
+Categories=Office;Database;
+MimeType=application/x-msaccess;application/vnd.ms-access;
+Keywords=Access;mdb;accdb;PDF;report;

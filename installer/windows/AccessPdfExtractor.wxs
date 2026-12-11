@@ -1,0 +1,65 @@
+<!--
+  AccessPDF Extractor - installer MSI per Windows (WiX Toolset 5).
+  Costruzione dalla cartella principale: build.ps1   (oppure:
+    dotnet tool restore
+    dotnet wix build installer\windows\AccessPdfExtractor.wxs -arch x64 -d Version=3.0.0 -d PublishDir=dist\win-x64 -o dist\AccessPDF-Extractor-Setup.msi )
+
+  Doppio clic: installa per l'utente corrente, senza diritti di amministratore,
+  in %LOCALAPPDATA%\Programs\AccessPDF Extractor.
+  Per tutto il computer (reparto informatico):  msiexec /i AccessPDF-Extractor-Setup.msi ALLUSERS=1 /qn
+  WiX resta alla 5.x: dalla 6 richiede una licenza (OSMF) a pagamento per le aziende.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="AccessPDF Extractor" Manufacturer="AccessPDF Extractor contributors" Version="$(Version)"
+           UpgradeCode="95c2d6fa-ab71-4af8-9d2d-9af6a08a0a54" Scope="perUserOrMachine" Compressed="yes">
+    <SummaryInformation Description="AccessPDF Extractor - Access (.mdb/.accdb) to protected PDF" />
+    <MajorUpgrade Schedule="afterInstallExecute" DowngradeErrorMessage="A newer version of AccessPDF Extractor is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="app.ico" SourceFile="src\AccessPdfExtractor\Assets\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="app.ico" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Alfree125/accesspdf-extractor" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="AccessPDF Extractor" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="Program" Directory="INSTALLFOLDER">
+      <Component>
+        <File Source="$(PublishDir)\AccessPdfExtractor.exe" KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Source="LICENSE" Name="LICENSE.txt" />
+      </Component>
+      <Component>
+        <File Source="docs\AccessPDF-Extractor-Manual.pdf" />
+      </Component>
+      <Component>
+        <File Source="docs\AccessPDF-Extractor-Manuale.pdf" />
+      </Component>
+      <!-- modificabile dal reparto informatico: gli aggiornamenti non lo sovrascrivono -->
+      <Component Guid="3E2F6C8B-6E0B-4B66-9F55-2F0E5E1D7A41" NeverOverwrite="yes">
+        <File Source="installer\windows\accesspdf-paths.txt" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="Shortcuts">
+      <Component Directory="ProgramMenuFolder">
+        <Shortcut Name="AccessPDF Extractor" Description="Access (.mdb/.accdb) to protected PDF"
+                  Target="[INSTALLFOLDER]AccessPdfExtractor.exe" WorkingDirectory="INSTALLFOLDER" Icon="app.ico" />
+        <RegistryValue Root="HKMU" Key="Software\AccessPdfExtractor" Name="StartMenu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Directory="DesktopFolder">
+        <Shortcut Name="AccessPDF Extractor" Description="Access (.mdb/.accdb) to protected PDF"
+                  Target="[INSTALLFOLDER]AccessPdfExtractor.exe" WorkingDirectory="INSTALLFOLDER" Icon="app.ico" />
+        <RegistryValue Root="HKMU" Key="Software\AccessPdfExtractor" Name="Desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="AccessPDF Extractor">
+      <ComponentGroupRef Id="Program" />
+      <ComponentGroupRef Id="Shortcuts" />
+    </Feature>
+  </Package>
+</Wix>

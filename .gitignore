@@ -1,0 +1,15 @@
+bin/
+obj/
+dist/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.wixpdb
+TestResults/
+docs/images/*/pdf-esempio.pdf
+# storico condiviso e prove locali / shared history and local tests
+.*.accesspdf/
+*.ldb
+*.laccdb

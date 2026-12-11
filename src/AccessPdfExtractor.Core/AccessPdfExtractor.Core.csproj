@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AccessPdfExtractor</RootNamespace>
+    <!-- multipiattaforma: Windows e Linux -->
+    <SupportedOSPlatformVersion></SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- PDFsharp fermo alla 6.2.4: dalla 6.5 la licenza è AGPL/commerciale -->
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AccessPdfExtractor" />
+    <InternalsVisibleTo Include="AccessPdfExtractor.Tests" />
+    <InternalsVisibleTo Include="DocsGenerator" />
+  </ItemGroup>
+</Project>
