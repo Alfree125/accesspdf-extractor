@@ -232,6 +232,58 @@ public sealed class HistoryStore
         else Base = Path.Combine(LocalRoot, dbId);
         Shared = wantShared;
         Dir = Path.Combine(Base, string.Concat(Table.Select(c => char.IsLetterOrDigit(c) ? c : '_')) + "-" + Hex(Table)[..6]);
+        if (Shared && Table != "") ImportOlderHistory();
+    }
+
+    /// Fotografie lasciate accanto al database da una versione precedente del programma (altra cartella ".NOME.mdb.*",
+    /// stesso formato, indice «index.json» o «indice.json»): vengono copiate qui, così il confronto può partire
+    /// da prima dell'aggiornamento. Si ripete a ogni apertura, perché chi usa ancora la versione vecchia continua a scriverle.
+    void ImportOlderHistory()
+    {
+        try
+        {
+            var parent = Path.GetDirectoryName(Base)!;
+            var cutoff = DateTime.Now.AddMonths(-Months(6));
+            var mine = ReadJson<Index>(IndexPath).Snapshots.Select(s => s.File).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var todo = new List<(string OldDir, SnapshotInfo Info)>();
+            var marks = new List<string>();
+            foreach (var other in Directory.GetDirectories(parent, "." + Path.GetFileName(DbPath) + ".*"))
+            {
+                if (string.Equals(other, Base, StringComparison.OrdinalIgnoreCase)) continue;
+                var old = Path.Combine(other, Path.GetFileName(Dir));
+                var oldIndex = new[] { "index.json", "indice.json" }.Select(n => Path.Combine(old, n)).FirstOrDefault(File.Exists);
+                if (oldIndex == null) continue;
+                var snaps = ReadJson<Index>(oldIndex).Snapshots.OrderBy(s => s.Taken).ToList();
+                var anchor = snaps.LastOrDefault(s => s.Taken < cutoff);       // come Prune: niente da copiare che verrebbe subito tolto
+                todo.AddRange(snaps.Where(s => (s.Taken >= cutoff || s == anchor) && !mine.Contains(s.File) && File.Exists(Path.Combine(old, s.File)))
+                                   .Select(s => (old, s)));
+                marks.AddRange(new[] { "manual-marks.json", "manuali.json" }.Select(n => Path.Combine(old, n)).Where(File.Exists));
+            }
+            bool wantMarks = marks.Count > 0 && !File.Exists(ManualPath);
+            if (todo.Count == 0 && !wantMarks) return;
+            Directory.CreateDirectory(Dir);
+            Locked(() =>
+            {
+                var ix = ReadJson<Index>(IndexPath);
+                int added = 0;
+                foreach (var (old, s) in todo)
+                {
+                    if (ix.Snapshots.Any(x => string.Equals(x.File, s.File, StringComparison.OrdinalIgnoreCase))) continue;
+                    File.Copy(Path.Combine(old, s.File), Path.Combine(Dir, s.File), overwrite: true);
+                    ix.Snapshots.Add(s);
+                    added++;
+                }
+                if (added > 0)
+                {
+                    ix.Db = DbPath; ix.Table = Table;
+                    WriteAtomic(IndexPath, JsonSerializer.SerializeToUtf8Bytes(ix, Json));
+                    Log(Loc.F("tabella «{0}»: {1} fotografie importate dallo storico della versione precedente", Table, added));
+                }
+                if (wantMarks && !File.Exists(ManualPath)) File.Copy(marks[0], ManualPath);
+                return added;
+            });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* lo storico precedente resta dov'è */ }
     }
 
     static string Hex(string s) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)));

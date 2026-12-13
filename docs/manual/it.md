@@ -462,12 +462,13 @@ Usa un'immagine **PNG** o **JPG** non danneggiata. Se l'immagine viene da una pa
 
 Il messaggio dice «Profilo non valido». Il file è probabilmente stato modificato a mano e contiene un errore di sintassi JSON, oppure non è un profilo. Se il profilo si apre ma compaiono avvisi come «Colonne non presenti», il database è cambiato: le parti che non corrispondono vengono ignorate; controlla le schede e salva di nuovo il profilo.
 
-## Le righe nuove non vengono evidenziate {#problemi-novita}
+## Righe o caselle modificate non evidenziate {#problemi-novita}
 
 1. Controlla che **Evidenzia le righe nuove o modificate** sia spuntato e che il periodo sia giusto.
 2. Lo storico deve contenere una fotografia **precedente** alle novità: la prima volta che apri un database non c'è niente da confrontare. Il messaggio «Storico vuoto» o «Storico disponibile solo dal…» lo segnala.
 3. Se le righe modificate risultano come nuove, la tabella non ha una colonna identificativa riconosciuta: sceglila in **Colonna che identifica la riga**.
-4. Per una data più precisa attiva il [servizio di controllo](#servizio).
+4. Le fotografie salvate da una versione precedente del programma, nella cartella nascosta accanto al database, vengono importate da sole la prima volta che apri la tabella (dalla versione 3.0.1). Lo storico salvato solo su un computer (non condiviso) dalla versione precedente non viene importato.
+5. Per una data più precisa attiva il [servizio di controllo](#servizio).
 
 ## Lo storico è occupato {#problemi-storico-occupato}
 

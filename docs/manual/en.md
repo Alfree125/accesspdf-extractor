@@ -462,12 +462,13 @@ Use an undamaged **PNG** or **JPG** image. If the image comes from a web page, o
 
 The message says «Invalid profile». The file was probably edited by hand and contains a JSON syntax error, or it is not a profile. If the profile opens but warnings such as «Columns not found» appear, the database has changed: the parts that do not match are ignored; check the tabs and save the profile again.
 
-## New rows are not highlighted {#problemi-novita}
+## New or changed rows and cells are not highlighted {#problemi-novita}
 
 1. Check that **Highlight new or changed rows** is ticked and that the period is right.
 2. The history must contain a snapshot **older** than the changes: the first time you open a database there is nothing to compare with. The «Empty history» or «History available only since…» message tells you so.
 3. If changed rows show up as new, the table has no recognised key column: choose it in **Column identifying each row**.
-4. For more precise dates enable the [watch service](#servizio).
+4. Snapshots saved by a previous version of the program, in the hidden folder next to the database, are imported automatically the first time you open the table (since version 3.0.1). History kept only on one computer (not shared) by the previous version is not imported.
+5. For more precise dates enable the [watch service](#servizio).
 
 ## The history is busy {#problemi-storico-occupato}
 

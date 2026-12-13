@@ -385,6 +385,7 @@ public static partial class Strings
         ["fino a"] = "up to",
         ["fino a (anno o mese/anno)"] = "up to (year or month/year)",
         ["fotografia della tabella «{0}»: {1} righe"] = "snapshot of table «{0}»: {1} rows",
+        ["tabella «{0}»: {1} fotografie importate dallo storico della versione precedente"] = "table «{0}»: {1} snapshots imported from the previous version's history",
         ["fotografia salvata"] = "snapshot saved",
         ["giorni"] = "days",
         ["già fotografato da {0}"] = "already captured by {0}",

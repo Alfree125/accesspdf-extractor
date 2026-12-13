@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1
+
+- Fix: changed cells were not highlighted when the snapshots of the original data had been saved by the previous version of the program. Those snapshots (and the manual highlighting choices) are now imported from the old hidden folder next to the database, also while some colleagues still use the old version.
+
 ## 3.0.0 — first public release
 
 - Cross-platform: Windows and Linux (Avalonia user interface), single self-contained executable.

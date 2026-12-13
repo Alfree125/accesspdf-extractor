@@ -246,6 +246,24 @@ Check(File.ReadAllLines(shared.LogPath).Length == 1 && File.ReadAllText(shared.L
 shared.UpdateConfig(c => c.Months = 3);
 Eq(shared.Months(6), 3, "mesi da conservare decisi nella configurazione comune");
 Eq(new HistoryStore(nasDbPath, "", nas, shared: false).Months(6), 6, "storico locale: mesi delle impostazioni");
+// storico della versione precedente (altra cartella, indice «indice.json») con l'originale; quello nuovo ha solo lo stato modificato
+var upg = Path.Combine(histRoot, "upgrade");
+var prev = new HistoryStore(nasDbPath, "iscritti", upg, shared: true);
+prev.Take(v1, 6, DateTime.Now.AddDays(-20));
+prev.UpdateManual("id", m => m["1"] = true);
+var prevDir = Path.Combine(upg, ".iscrizioni.mdb.precedente");
+Directory.Move(prev.Base, prevDir);
+var prevTable = Path.Combine(prevDir, Path.GetFileName(prev.Dir));
+File.Move(Path.Combine(prevTable, "index.json"), Path.Combine(prevTable, "indice.json"));
+File.Move(Path.Combine(prevTable, "manual-marks.json"), Path.Combine(prevTable, "manuali.json"));
+var upgraded = new HistoryStore(nasDbPath, "iscritti", upg, shared: true);
+upgraded.Take(v2, 6, DateTime.Now.AddDays(-1));
+upgraded = new HistoryStore(nasDbPath, "iscritti", upg, shared: true);   // riapertura: importa le fotografie precedenti
+Eq(upgraded.List().Count, 2, "fotografie della versione precedente importate");
+var uh = Highlights.Compute(v2, new HighlightOptions { Enabled = true, Days = 30 }, upgraded, DateTime.Now);
+Check(uh.Get(1)?.OldValues.GetValueOrDefault(2) == "YOGA" && uh.Get(0)?.Manual == true, "casella modificata riconosciuta dallo storico precedente");
+new HistoryStore(nasDbPath, "iscritti", upg, shared: true);
+Eq(upgraded.List().Count, 2, "importazione non ripetuta");
 
 // controllo continuo: due "computer" controllano lo stesso database (copia di un .mdb vero, se indicato)
 if (args.Length >= 1)
