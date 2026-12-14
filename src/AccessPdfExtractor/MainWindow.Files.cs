@@ -25,7 +25,13 @@ public sealed partial class MainWindow
 
     /// Cartella predefinita dei profili: "Profiles" accanto al programma se esiste (uso portatile),
     /// altrimenti Documenti/AccessPDF Extractor/Profiles (il programma installato non può scrivere nella sua cartella).
-    static string ProfilesDir()
+    string ProfilesDir()
+    {
+        if (_settings.Str("profiles_folder") is { Length: > 0 } chosen && Directory.Exists(chosen)) return chosen;   // scelta nelle impostazioni
+        return DefaultProfilesDir();
+    }
+
+    static string DefaultProfilesDir()
     {
         foreach (var name in new[] { "Profiles", "Profili" })
         {
@@ -70,6 +76,16 @@ public sealed partial class MainWindow
         _loading = was;
     }
 
+    async Task EditSettings()
+    {
+        var d = new SettingsDialog(_settings.Str("language"), _settings.Str("profiles_folder"), DefaultProfilesDir(), EditPaths);
+        if (!await d.ShowDialog<bool>(this)) return;
+        _settings["profiles_folder"] = d.ProfilesFolder;
+        Settings.Save(_settings);
+        RefreshProfileList(_cbProfile.SelectedItem is ProfileItem pi ? pi.Path : null);
+        if (d.Language != _settings.Str("language")) ChangeLanguage(d.Language);
+    }
+
     async Task EditPaths()
     {
         var d = new PathsDialog(_settings.List("db_paths"), _settings.List("profile_paths"), _dbPath, Settings.SharedFile,
@@ -82,24 +98,28 @@ public sealed partial class MainWindow
         RefreshProfileList(_cbProfile.SelectedItem is ProfileItem pi ? pi.Path : null);
     }
 
-    async Task SaveProfile()
+    /// Salva il profilo con una copia del logo, così funziona anche su un altro computer.
+    /// appearance (o nessun database aperto): solo l'aspetto del PDF, da applicare a qualsiasi database.
+    async Task SaveProfile(bool appearance = false)
     {
-        if (_ds == null) return;
         var spec = CollectSpec();
-        var path = await Ui.SaveFile(this, Loc.T("Salva profilo di estrazione"), ProfilesDialogDir(),
-            Ui.SafeFilename(spec.Pdf.Title != "" ? spec.Pdf.Title : Loc.T("profilo")) + ".json", "json", Ui.Type(Loc.T("Profilo di estrazione"), "*.json"));
+        appearance |= _ds == null;
+        var name = appearance ? Loc.T("aspetto PDF") : spec.Pdf.Title != "" ? spec.Pdf.Title : Loc.T("profilo");
+        if (appearance) spec = spec.Appearance();
+        var path = await Ui.SaveFile(this, appearance ? Loc.T("Esporta l'aspetto del PDF") : Loc.T("Salva profilo di estrazione"), ProfilesDialogDir(),
+            Ui.SafeFilename(name) + ".json", "json", Ui.Type(Loc.T("Profilo di estrazione"), "*.json"));
         if (path == null) return;
-        try { File.WriteAllText(path, spec.ToJson()); }
+        try { File.WriteAllText(path, spec.ToJson(portable: true)); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { await Ui.Error(this, Loc.T("Impossibile salvare il profilo:") + "\n" + e.Message); return; }
         _settings["profiles_dir"] = Path.GetDirectoryName(path);
         RememberHeader(spec);
         RefreshProfileList(path);
-        SetStatus(Loc.F("Profilo salvato: {0}", Path.GetFileName(path)));
+        SetStatus(appearance ? Loc.F("Aspetto del PDF esportato: {0} (si apre con «Apri…» su qualsiasi database)", Path.GetFileName(path))
+                             : Loc.F("Profilo salvato: {0}", Path.GetFileName(path)));
     }
 
     async Task LoadProfile()
     {
-        if (_ds == null) { await Ui.Message(this, Loc.T("Apri prima un database.")); return; }
         var path = await Ui.OpenFile(this, Loc.T("Apri profilo di estrazione"), ProfilesDialogDir(), Ui.Type(Loc.T("Profilo di estrazione"), "*.json"));
         if (path == null) return;
         _settings["profiles_dir"] = Path.GetDirectoryName(path);
@@ -108,10 +128,26 @@ public sealed partial class MainWindow
 
     async Task LoadProfileFile(string path)
     {
-        if (_ds == null) { await Ui.Message(this, Loc.T("Apri prima un database.")); RefreshProfileList(); return; }
         ExtractionSpec spec;
         try { spec = ExtractionSpec.FromJson(File.ReadAllText(path)); }
         catch (Exception e) { await Ui.Error(this, Loc.T("Profilo non valido:") + $"\n{path}\n\n{e.Message}", "problemi-profilo"); return; }
+        if (spec.AppearanceOnly || _ds == null)
+        {
+            // solo l'aspetto del PDF subito; un profilo completo senza database aperto si applica al database che verrà aperto
+            var warns = _ds != null ? spec.ValidateAgainst(_ds) : new List<string>();
+            if (spec.AppearanceOnly)
+            {
+                spec.Pdf.Title = _txtTitle.Text ?? "";                  // il titolo descrive i dati, non l'aspetto
+                if (_pendingSpec != null) _pendingSpec.Pdf = spec.Pdf;  // profilo in attesa del database: vale l'aspetto scelto dopo
+            }
+            else _pendingSpec = spec;
+            ApplyAppearance(spec.Pdf);
+            RefreshProfileList(path);
+            SetStatus(spec.AppearanceOnly ? Loc.F("Aspetto del PDF applicato: {0}", Path.GetFileName(path))
+                                          : Loc.F("Profilo «{0}» pronto: verrà applicato al database che apri.", Path.GetFileName(path)));
+            if (warns.Count > 0) await Ui.Warn(this, string.Join("\n", warns));
+            return;
+        }
         if (spec.Table != "" && spec.Table != _ds.Table && _cbTable.ItemsSource is List<string> tables && tables.Contains(spec.Table))
             await LoadTable(spec.Table, spec);
         else

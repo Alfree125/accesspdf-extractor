@@ -78,6 +78,9 @@ static class Gen
         var generic = lang == "it" ? @"C:\Users\utente\Documenti\AccessPDF\esempi" : @"C:\Users\user\Documents\AccessPDF\samples";
         var real = Path.Combine(Root, "samples");
         string Fix(string t) => t == null ? null : t
+            .Replace(Settings.Dir, @"C:\Users\USER\AppData\Roaming\AccessPDF-Extractor", StringComparison.OrdinalIgnoreCase)
+            .Replace(Settings.DataDir, @"C:\Users\USER\AppData\Local\AccessPDF-Extractor", StringComparison.OrdinalIgnoreCase)
+            .Replace(@"C:\Users\USER\", lang == "it" ? @"C:\Users\utente\" : @"C:\Users\user\")
             .Replace(Settings.AppDir.TrimEnd('\\', '/'), @"C:\Program Files\AccessPDF Extractor", StringComparison.OrdinalIgnoreCase)
             .Replace(real, generic, StringComparison.OrdinalIgnoreCase)
             .Replace(Root.TrimEnd('\\', '/'), generic, StringComparison.OrdinalIgnoreCase)
@@ -237,6 +240,11 @@ static class Gen
         paths.Show(w);
         await Shot(paths, lang, "percorsi.png");
         paths.Close();
+        // impostazioni
+        var settingsPage = new SettingsDialog("", "", Col(@"C:\Users\utente\Documenti\AccessPDF Extractor\Profiles", @"C:\Users\user\Documents\AccessPDF Extractor\Profiles"), () => Task.CompletedTask) { Width = 820, Height = 640 };
+        settingsPage.Show(w);
+        await Shot(settingsPage, lang, "impostazioni.png");
+        settingsPage.Close();
         // messaggio d'errore con «Come risolvere»
         var msg = Ui.Message(w, Loc.T("Impossibile leggere il database:") + "\n\n" + Loc.T("Il file non sembra un database Microsoft Access (.mdb/.accdb)."), Ui.Kind.Error, helpAnchor: "problemi-database");
         await Pause(600);

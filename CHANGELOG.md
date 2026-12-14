@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.0
+
+- Settings page (⚙ Settings): language, profiles folder, saved paths, program folders, version.
+- Saved profiles include a copy of the logo, so they work on another computer where the logo file is missing.
+- «Export PDF appearance…»: a file with only header, logo, texts, column names, colours and PDF options, to apply to any database.
+- Profiles can be opened and saved with no database open: the PDF options apply at once, the rest when a database is opened.
+
 ## 3.0.1
 
 - Fix: changed cells were not highlighted when the snapshots of the original data had been saved by the previous version of the program. Those snapshots (and the manual highlighting choices) are now imported from the old hidden folder next to the database, also while some colleagues still use the old version.

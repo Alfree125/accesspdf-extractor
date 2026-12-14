@@ -64,7 +64,7 @@ Se il PDF non si crea per mancanza di font, installa il pacchetto dei font (ad e
 
 All'avvio il programma prova ad aprire, nell'ordine: l'ultimo database usato, i [percorsi fissi](#percorsi-fissi), un file `.mdb`/`.accdb` nella cartella del programma. Se non ne trova, scegli il database con **Sfoglia…**.
 
-La lingua segue quella del sistema (italiano se il sistema è in italiano, altrimenti inglese); puoi cambiarla dal menu **? Guida › Lingua / Language**.
+La lingua segue quella del sistema (italiano se il sistema è in italiano, altrimenti inglese); puoi cambiarla nelle [impostazioni](#impostazioni) o dal menu **? Guida › Lingua / Language**.
 
 > **Per provare.** Nella cartella `samples` del progetto trovi due database di esempio con dati inventati: `esempio_iscrizioni.mdb` (in italiano) e `sample_members.mdb` (in inglese). Le immagini di questo manuale sono state ottenute con questi file.
 
@@ -355,11 +355,39 @@ Con **Controlla questo database in background** si avvia un piccolo programma se
 Un **profilo** è un file `.json` con tutte le scelte: tabella, colonne, filtri, condizioni, ordinamento, raggruppamento, intestazione, testi e colori, valori equivalenti, evidenziazione. Le password non vengono mai salvate.
 
 - **Salva profilo…** salva le scelte attuali.
-- Il menu **Profilo** elenca i profili della cartella predefinita e dei [percorsi fissi](#percorsi-fissi): sceglierne uno lo applica subito.
+- Il menu **Profilo** elenca i profili della cartella dei profili e dei [percorsi fissi](#percorsi-fissi): sceglierne uno lo applica subito.
 - **Apri…** apre un profilo da qualunque cartella.
 - **Azzera tutto** torna alle impostazioni iniziali.
 
-La cartella predefinita è `Documenti/AccessPDF Extractor/Profiles`, oppure la cartella `Profiles` accanto al programma se esiste (versione portatile). I profili creati con le versioni precedenti si aprono senza modifiche.
+La cartella dei profili si sceglie nelle [impostazioni](#impostazioni); se non la scegli è `Documenti/AccessPDF Extractor/Profiles`, oppure la cartella `Profiles` accanto al programma se esiste (versione portatile). I profili creati con le versioni precedenti si aprono senza modifiche.
+
+## Profili su un altro computer {#profili-portabili}
+
+Un profilo salvato contiene anche una **copia del logo**. Se lo apri su un computer dove il file del logo non c'è (o è in una cartella non raggiungibile), il programma usa la copia, salvata una volta nella cartella dei dati di quel computer. Puoi quindi inviare un profilo per e-mail o metterlo su una cartella di rete.
+
+## Esportare solo l'aspetto del PDF {#esporta-aspetto}
+
+**Esporta aspetto PDF…** salva un file con il solo aspetto del PDF: intestazione, logo, testi, nomi delle colonne, colori, opzioni di impaginazione e di protezione. Non contiene tabella, colonne, filtri né titolo, quindi si può applicare a **qualsiasi database**: aprilo con **Apri…** o dal menu **Profilo** e cambia solo l'aspetto, lasciando i dati scelti.
+
+Funziona anche senza nessun database aperto. Così puoi preparare un'intestazione comune (ad esempio con il logo dell'organizzazione) e distribuirla a chi usa database diversi.
+
+## Profili senza database aperto {#profili-senza-database}
+
+Puoi aprire un profilo anche quando nessun database è aperto: le opzioni del PDF si applicano subito e il resto (tabella, colonne, filtri) viene applicato al primo database che apri. Se lo salvi senza database, viene salvato solo l'aspetto del PDF.
+
+# Impostazioni {#impostazioni}
+
+Il pulsante **⚙ Impostazioni**, in alto a destra, apre la pagina delle impostazioni generali:
+
+- **Lingua** del programma e dei testi predefiniti del PDF (automatica, italiano o inglese);
+- **Cartella dei profili**: i profili che contiene compaiono nel menu **Profilo**; vuota = cartella predefinita;
+- **Percorsi fissi di database e profili…** (vedi [Percorsi fissi](#percorsi-fissi));
+- **Cartelle del programma**: dove stanno le impostazioni e i dati di questo computer, con il pulsante **Apri** (utile per una copia di sicurezza);
+- versione del programma.
+
+![La pagina delle impostazioni](impostazioni.png)
+
+Storico, servizio di controllo ed evidenziazione delle novità dipendono dal database aperto e si impostano nella scheda [6. Novità](#novita).
 
 # Generare il PDF {#generare-pdf}
 
@@ -403,7 +431,7 @@ In caso di errore il codice di uscita è 1. Sono accettati anche i nomi italiani
 # Impostazioni e file {#file}
 
 - **Impostazioni**: Windows `%APPDATA%\AccessPDF-Extractor\settings.json`, Linux `~/.config/AccessPDF-Extractor/settings.json`.
-- **Dati locali** (storico solo su questo computer, chiave di cifratura su Linux): Windows `%LOCALAPPDATA%\AccessPDF-Extractor`, Linux `~/.local/share/AccessPDF-Extractor`.
+- **Dati locali** (storico solo su questo computer, loghi dei profili aperti da altri computer, chiave di cifratura su Linux): Windows `%LOCALAPPDATA%\AccessPDF-Extractor`, Linux `~/.local/share/AccessPDF-Extractor`.
 - **Profili**: vedi [Profili](#profili).
 - **Storico in comune**: cartella nascosta `.NOME.mdb.accesspdf` accanto al database.
 - **Percorsi per tutti gli utenti**: `accesspdf-paths.txt` nella cartella del programma.

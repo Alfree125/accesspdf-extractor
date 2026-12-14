@@ -1,7 +1,7 @@
 <Project>
   <!-- Impostazioni comuni a tutti i progetti / Settings shared by all projects -->
   <PropertyGroup>
-    <Version>3.0.1</Version>
+    <Version>3.1.0</Version>
     <Product>AccessPDF Extractor</Product>
     <Authors>AccessPDF Extractor contributors</Authors>
     <Company>AccessPDF Extractor contributors</Company>

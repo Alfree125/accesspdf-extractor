@@ -126,6 +126,24 @@ Eq(back.Conditions[0].Value, "2026", "profilo: condizioni");
 Check(back.Sort[0].Descending && back.ValueFilters["sede"][0] == "CENTRO", "profilo: ordinamento e filtri");
 Check(back.Pdf.Title == "Prova" && back.Pdf.OpenPassword == "" && back.Pdf.LogoPath == @"C:\loghi\logo.png", "profilo: opzioni PDF");
 Check(!back.Pdf.ShowOrigin && back.Pdf.EffectiveCase == K.CaseTitle, "profilo: origine e maiuscole");
+// profilo portabile: copia del logo nel file, ricreata dove il logo originale non c'è
+var logoSrc = Path.Combine(Path.GetTempPath(), "AccessPdfTestLogo", "logo.png");
+Directory.CreateDirectory(Path.GetDirectoryName(logoSrc)!);
+var logoBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 1, 2, 3 };
+File.WriteAllBytes(logoSrc, logoBytes);
+ps.Pdf.LogoPath = logoSrc;
+var portable = ps.ToJson(portable: true);
+Check(portable.Contains("logo_data") && !ps.ToJson().Contains("iVBORw"), "logo incluso solo nel profilo portabile");
+File.Delete(logoSrc);
+var moved = ExtractionSpec.FromJson(portable);
+Check(moved.Pdf.LogoPath != logoSrc && File.Exists(moved.Pdf.LogoPath) && File.ReadAllBytes(moved.Pdf.LogoPath).SequenceEqual(logoBytes)
+      && moved.Pdf.LogoData == "", "logo ricreato su un altro computer");
+// solo l'aspetto del PDF: niente dati, si applica a qualsiasi database
+ps.Pdf.LogoPath = moved.Pdf.LogoPath;
+var look = ExtractionSpec.FromJson(ps.Appearance().ToJson(portable: true));
+Check(look.AppearanceOnly && look.Table == "" && look.Columns.Count == 0 && look.ValueFilters.Count == 0 && look.Pdf.Title == ""
+      && !look.Pdf.ShowOrigin && look.Pdf.EffectiveCase == K.CaseTitle && File.Exists(look.Pdf.LogoPath), "esportazione del solo aspetto del PDF");
+ps.Pdf.LogoPath = @"C:\loghi\logo.png";
 var bad = new ExtractionSpec { Columns = new() { "cognome", "inesistente" }, GroupBy = "nulla" };
 var warns = bad.ValidateAgainst(ds);
 Check(bad.Columns.SequenceEqual(new[] { "cognome" }) && bad.GroupBy == "" && warns.Count == 2, "validazione profilo");

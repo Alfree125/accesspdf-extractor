@@ -64,7 +64,7 @@ If the PDF cannot be created because fonts are missing, install the font package
 
 At start-up the program tries to open, in this order: the last database used, the [saved paths](#percorsi-fissi), an `.mdb`/`.accdb` file in the program folder. If none is found, choose the database with **Browse…**.
 
-The language follows the system (Italian if the system is in Italian, English otherwise); you can change it from **? Help › Language / Lingua**.
+The language follows the system (Italian if the system is in Italian, English otherwise); you can change it in the [settings](#impostazioni) or from **? Help › Language / Lingua**.
 
 > **To try it out.** The project's `samples` folder contains two sample databases with fictional data: `sample_members.mdb` (English) and `esempio_iscrizioni.mdb` (Italian). The pictures in this manual were made with these files.
 
@@ -355,11 +355,39 @@ The tab shows which computers used the history in the last 15 minutes.
 A **profile** is a `.json` file with all your choices: table, columns, filters, conditions, sort order, grouping, header, texts and colours, equivalent values, highlighting. Passwords are never saved.
 
 - **Save profile…** saves the current choices.
-- The **Profile** menu lists the profiles in the default folder and in the [saved paths](#percorsi-fissi): choosing one applies it at once.
+- The **Profile** menu lists the profiles in the profiles folder and in the [saved paths](#percorsi-fissi): choosing one applies it at once.
 - **Open…** opens a profile from any folder.
 - **Reset all** goes back to the initial settings.
 
-The default folder is `Documents/AccessPDF Extractor/Profiles`, or the `Profiles` folder next to the program if it exists (portable version). Profiles created with earlier versions open without changes.
+The profiles folder is chosen in the [settings](#impostazioni); if you do not choose one it is `Documents/AccessPDF Extractor/Profiles`, or the `Profiles` folder next to the program if it exists (portable version). Profiles created with earlier versions open without changes.
+
+## Profiles on another computer {#profili-portabili}
+
+A saved profile also contains a **copy of the logo**. If you open it on a computer where the logo file is missing (or is in a folder that cannot be reached), the program uses the copy, saved once in that computer's data folder. You can therefore send a profile by e-mail or put it on a network folder.
+
+## Exporting only the PDF appearance {#esporta-aspetto}
+
+**Export PDF appearance…** saves a file with only the look of the PDF: header, logo, texts, column names, colours, layout and protection options. It contains no table, columns, filters or title, so it can be applied to **any database**: open it with **Open…** or from the **Profile** menu and only the appearance changes, while the data you chose stay as they are.
+
+It also works with no database open. This way you can prepare a common header (for example with your organisation's logo) and hand it to people who use different databases.
+
+## Profiles with no database open {#profili-senza-database}
+
+You can open a profile even when no database is open: the PDF options are applied at once and the rest (table, columns, filters) is applied to the first database you open. If you save with no database open, only the PDF appearance is saved.
+
+# Settings {#impostazioni}
+
+The **⚙ Settings** button, top right, opens the general settings page:
+
+- **Language** of the program and of the default PDF texts (automatic, Italian or English);
+- **Profiles folder**: the profiles it contains appear in the **Profile** menu; empty = default folder;
+- **Saved paths of databases and profiles…** (see [Saved paths](#percorsi-fissi));
+- **Program folders**: where the settings and this computer's data are kept, with an **Open** button (useful for a backup);
+- program version.
+
+![The settings page](impostazioni.png)
+
+History, the watch service and the highlighting of changes depend on the open database and are set in the [6. Changes](#novita) tab.
 
 # Creating the PDF {#generare-pdf}
 
@@ -403,7 +431,7 @@ On error the exit code is 1. The Italian names `--profilo`, `--fotografia`, `--t
 # Settings and files {#file}
 
 - **Settings**: Windows `%APPDATA%\AccessPDF-Extractor\settings.json`, Linux `~/.config/AccessPDF-Extractor/settings.json`.
-- **Local data** (history on this computer only, encryption key on Linux): Windows `%LOCALAPPDATA%\AccessPDF-Extractor`, Linux `~/.local/share/AccessPDF-Extractor`.
+- **Local data** (history on this computer only, logos of profiles opened from other computers, encryption key on Linux): Windows `%LOCALAPPDATA%\AccessPDF-Extractor`, Linux `~/.local/share/AccessPDF-Extractor`.
 - **Profiles**: see [Profiles](#profili).
 - **Shared history**: hidden folder `.NAME.mdb.accesspdf` next to the database.
 - **Paths for all users**: `accesspdf-paths.txt` in the program folder.

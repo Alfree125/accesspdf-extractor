@@ -291,6 +291,7 @@ public class PdfOptions
     [JsonPropertyName("row_numbers")] public bool RowNumbers { get; set; } = true;
     // Intestazione personalizzata
     [JsonPropertyName("logo_path")] public string LogoPath { get; set; } = "";
+    [JsonPropertyName("logo_data")] public string LogoData { get; set; } = "";            // copia del logo nel profilo (base64): funziona su un altro computer
     [JsonPropertyName("header_text")] public string HeaderText { get; set; } = "";
     [JsonPropertyName("header_field")] public string HeaderField { get; set; } = "";      // colonna da cui prendere il valore
     [JsonPropertyName("header_value")] public string HeaderValue { get; set; } = "";      // vuoto = valori dei record estratti
@@ -299,6 +300,26 @@ public class PdfOptions
     [JsonPropertyName("texts")] public Dictionary<string, string> Texts { get; set; } = new();
     [JsonPropertyName("column_titles")] public Dictionary<string, string> ColumnTitles { get; set; } = new();
     [JsonPropertyName("colors")] public Dictionary<string, string> Colors { get; set; } = new();
+
+    /// Se il logo del profilo non c'è su questo computer, usa la copia inclusa nel profilo
+    /// (salvata una volta nella cartella dei dati, con un nome che dipende dal contenuto).
+    public void RestoreLogo()
+    {
+        if (LogoData == "") return;
+        try
+        {
+            if (LogoPath == "" || !File.Exists(LogoPath))
+            {
+                var bytes = Convert.FromBase64String(LogoData);
+                var ext = Path.GetExtension(LogoPath) is { Length: > 1 and <= 5 } e ? e : ".png";
+                var dest = Path.Combine(Settings.DataDir, "logos", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..16] + ext);
+                if (!File.Exists(dest)) { Directory.CreateDirectory(Path.GetDirectoryName(dest)!); File.WriteAllBytes(dest, bytes); }
+                LogoPath = dest;
+            }
+        }
+        catch (Exception e) when (e is FormatException or IOException or UnauthorizedAccessException) { /* resta il percorso originale: il logo verrà segnalato come mancante */ }
+        LogoData = "";
+    }
 
     /// Nome di una colonna come viene stampato (scelto dall'utente, altrimenti quello del database ripulito).
     public string ColumnName(string col) =>
@@ -357,6 +378,8 @@ public class ExtractionSpec
     [JsonPropertyName("equivalences")] public List<string> Equivalences { get; set; } = new();
     [JsonPropertyName("pdf")] public PdfOptions Pdf { get; set; } = new();
     [JsonPropertyName("highlight")] public HighlightOptions Highlight { get; set; } = new();
+    /// File con il solo aspetto del PDF (niente tabella, colonne o filtri): si applica a qualsiasi database.
+    [JsonPropertyName("appearance_only")] public bool AppearanceOnly { get; set; }
     [JsonPropertyName("_app")] public string App { get; set; } = "";
 
     static readonly JsonSerializerOptions JsonOpts = new()
@@ -365,9 +388,12 @@ public class ExtractionSpec
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public string ToJson()
+    /// portable: include una copia del logo, così il profilo funziona anche dove il file del logo non c'è.
+    public string ToJson(bool portable = false)
     {
         App = $"{K.AppName} {K.AppVersion}";
+        try { Pdf.LogoData = portable && Pdf.LogoPath != "" && File.Exists(Pdf.LogoPath) ? Convert.ToBase64String(File.ReadAllBytes(Pdf.LogoPath)) : ""; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Pdf.LogoData = ""; }
         Pdf.Uppercase = Pdf.EffectiveCase == K.CaseUpper;      // leggibile anche dalla versione 1
         Pdf.CaseMode = Pdf.EffectiveCase;
         return JsonSerializer.Serialize(this, JsonOpts);
@@ -381,7 +407,17 @@ public class ExtractionSpec
         s.Pdf.Title ??= ""; s.Pdf.Notes ??= ""; s.Pdf.LogoPath ??= ""; s.Pdf.HeaderText ??= "";
         s.Pdf.HeaderField ??= ""; s.Pdf.HeaderValue ??= ""; s.Pdf.Texts ??= new(); s.Pdf.ColumnTitles ??= new(); s.Pdf.Colors ??= new(); s.Pdf.Orientation ??= "auto"; s.Pdf.CaseMode ??= "";
         s.Search ??= ""; s.GroupBy ??= ""; s.Table ??= ""; s.Marker ??= K.MarkerAll;
+        s.Pdf.LogoData ??= "";
+        s.Pdf.RestoreLogo();
         return s;
+    }
+
+    /// Copia del profilo con il solo aspetto del PDF.
+    public ExtractionSpec Appearance()
+    {
+        var a = new ExtractionSpec { AppearanceOnly = true, Pdf = Clone().Pdf };
+        a.Pdf.Title = "";                       // il titolo descrive i dati estratti, non l'aspetto
+        return a;
     }
 
     public ExtractionSpec Clone() => FromJson(JsonSerializer.Serialize(this, JsonOpts)).WithPassword(Pdf.OpenPassword);

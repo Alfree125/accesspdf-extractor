@@ -240,3 +240,38 @@ sealed class TextsDialog : DialogWindow
         }
     }
 }
+
+/// Impostazioni generali: lingua, cartella dei profili, percorsi fissi, cartelle del programma.
+/// Storico, servizio ed evidenziazione restano nella scheda 6, perché dipendono dal database aperto.
+sealed class SettingsDialog : DialogWindow
+{
+    static readonly string[] Langs = { "", "it", "en" };
+    readonly ComboBox _lang = Ui.Combo(260);
+    readonly TextBox _profiles = new() { MinWidth = 420 };
+    public string Language => Langs[Math.Max(0, _lang.SelectedIndex)];
+    public string ProfilesFolder => (_profiles.Text ?? "").Trim();
+
+    public SettingsDialog(string language, string profilesFolder, string defaultProfiles, Func<Task> editPaths) : base(Loc.T("Impostazioni"), 760, 600)
+    {
+        _lang.ItemsSource = new[] { Loc.T("Automatica (lingua del sistema)"), "Italiano", "English" };
+        _lang.SelectedIndex = Math.Max(0, Array.IndexOf(Langs, language));
+        _profiles.Text = profilesFolder;
+        _profiles.PlaceholderText = defaultProfiles;
+        Control Folder(string label, string path) => Ui.Row(Ui.Label(label), new SelectableTextBlock { Text = path, VerticalAlignment = VerticalAlignment.Center },
+            Ui.Btn(Loc.T("Apri"), () => { try { Directory.CreateDirectory(path); Platform.Open(path); } catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { } }));
+        Build(Ui.Scroll(Ui.Stack(0,
+            Ui.Group(Loc.T("Lingua"),
+                Ui.Row(Ui.Label(Loc.T("Lingua del programma e dei testi predefiniti del PDF:")), _lang)),
+            Ui.Group(Loc.T("Profili"),
+                Ui.Label(Loc.T("Cartella dei profili (quelli che contiene compaiono nel menu «Profilo»):")),
+                Ui.Row(_profiles, Ui.Btn(Loc.T("Sfoglia…"), async () => { if (await Ui.PickFolder(this, Loc.T("Cartella dei profili")) is string d) _profiles.Text = d; })),
+                Ui.Hint(Loc.F("Se vuota: {0}", defaultProfiles)),
+                Ui.Hint(Loc.T("I profili salvati contengono una copia del logo: funzionano anche su un altro computer. «Esporta aspetto PDF…» salva solo intestazione, logo, testi, colori e opzioni del PDF, da applicare a qualsiasi database con «Apri…».")),
+                Ui.Row(Ui.Btn(Loc.T("Percorsi fissi di database e profili…"), async () => await editPaths()))),
+            Ui.Group(Loc.T("Cartelle del programma"),
+                Folder(Loc.T("Impostazioni:"), Settings.Dir),
+                Folder(Loc.T("Dati di questo computer (storico locale, loghi dei profili):"), Settings.DataDir)),
+            Ui.Hint(Loc.T("Storico, servizio di controllo ed evidenziazione delle novità si impostano nella scheda «6. Novità».")),
+            Ui.Group(Loc.T("Informazioni"), Ui.Hint($"{K.AppName} {K.AppVersion} · {K.RepoUrl}")))));
+    }
+}

@@ -122,8 +122,14 @@ public sealed partial class MainWindow : Window
         Put(new StackPanel
         {
             Orientation = Orientation.Horizontal, Spacing = 6,
-            Children = { Ui.Btn(Loc.T("Salva profilo…"), async () => await SaveProfile()), Ui.Btn(Loc.T("Azzera tutto"), async () => await ResetAll()) },
+            Children =
+            {
+                Ui.Btn(Loc.T("Salva profilo…"), async () => await SaveProfile()),
+                Ui.Btn(Loc.T("Esporta aspetto PDF…"), async () => await SaveProfile(appearance: true)),
+                Ui.Btn(Loc.T("Azzera tutto"), async () => await ResetAll()),
+            },
         }, 3, 1, 4);
+        Put(Ui.Btn("⚙ " + Loc.T("Impostazioni"), async () => await EditSettings()), 7, 1);
         return g;
     }
 

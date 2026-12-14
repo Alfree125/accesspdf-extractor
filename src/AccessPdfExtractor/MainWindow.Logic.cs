@@ -48,7 +48,8 @@ public sealed partial class MainWindow
         _cbTable.ItemsSource = tables;
         _loading = false;
         _settings["last_db"] = path;
-        var table = preferTable != null && tables.Contains(preferTable) ? preferTable : tables[0];
+        var table = _pendingSpec?.Table is { Length: > 0 } pt && tables.Contains(pt) ? pt
+            : preferTable != null && tables.Contains(preferTable) ? preferTable : tables[0];
         await LoadTable(table, _pendingSpec);
         _pendingSpec = null;
     }
@@ -197,30 +198,7 @@ public sealed partial class MainWindow
             }
             Ui.Fill(_cbGroup, choices, spec.GroupBy != "" ? spec.GroupBy : null);
 
-            var p = spec.Pdf;
-            _txtTitle.Text = p.Title;
-            _txtNotes.Text = p.Notes;
-            _cbOrientation.SelectedIndex = Math.Max(0, Array.IndexOf(Orientations, p.Orientation));
-            _cbFontSize.SelectedItem = p.FontSize > 0 ? p.FontSize.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : null;
-            if (_cbFontSize.SelectedIndex < 0) _cbFontSize.SelectedIndex = 0;
-            _chkStrip.IsChecked = p.StripMarkers;
-            _cbCase.SelectedIndex = Math.Max(0, Array.FindIndex(K.CaseModes, m => m.Key == p.EffectiveCase));
-            _chkCopy.IsChecked = p.AllowCopy;
-            _chkPrint.IsChecked = p.AllowPrint;
-            _chkShowFilters.IsChecked = p.ShowFilters;
-            _chkShowOrigin.IsChecked = p.ShowOrigin;
-            _chkPageBreak.IsChecked = p.PageBreakGroups;
-            _chkRowNumbers.IsChecked = p.RowNumbers;
-            SetLogo(p.LogoPath, quiet: true);
-            _txtHeader.Text = p.HeaderText;
-            _pdfTexts = new(p.Texts);
-            _colTitles = new(p.ColumnTitles);
-            _pdfColors = new(p.Colors);
-            UpdateTextsLabel();
-            Ui.Fill(_cbHeaderField, choices, p.HeaderField != "" ? p.HeaderField : null);
-            _chkHeaderFiltered.IsChecked = p.HeaderOnlyFiltered;
-            FillHeaderValues(reset: true);
-            _cbHeaderValue.Text = p.HeaderValue != "" ? p.HeaderValue : Loc.T(K.HeaderValueAuto);
+            ApplyPdf(spec.Pdf);
             ApplyHighlight(spec.Highlight, ds);
         }
         finally { _loading = false; }
@@ -228,6 +206,44 @@ public sealed partial class MainWindow
         _currentField = _currentField != null && ds.Columns.Contains(_currentField) ? _currentField : ds.Columns[0];
         UpdateFieldList(select: true);
         RefreshAll();
+    }
+
+    /// Applica le opzioni del PDF (aspetto esportato o profilo aperto senza database), lasciando i dati scelti.
+    void ApplyAppearance(PdfOptions p)
+    {
+        _loading = true;
+        try { ApplyPdf(p); }
+        finally { _loading = false; }
+        if (_ds != null) RefreshAll();
+    }
+
+    /// Controlli delle schede 4 e 5 (intestazione e opzioni del PDF).
+    void ApplyPdf(PdfOptions p)
+    {
+        var choices = new object[] { Loc.T("(nessuno)") }.Concat(_ds?.Columns ?? new List<string>()).ToList();
+        _txtTitle.Text = p.Title;
+        _txtNotes.Text = p.Notes;
+        _cbOrientation.SelectedIndex = Math.Max(0, Array.IndexOf(Orientations, p.Orientation));
+        _cbFontSize.SelectedItem = p.FontSize > 0 ? p.FontSize.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : null;
+        if (_cbFontSize.SelectedIndex < 0) _cbFontSize.SelectedIndex = 0;
+        _chkStrip.IsChecked = p.StripMarkers;
+        _cbCase.SelectedIndex = Math.Max(0, Array.FindIndex(K.CaseModes, m => m.Key == p.EffectiveCase));
+        _chkCopy.IsChecked = p.AllowCopy;
+        _chkPrint.IsChecked = p.AllowPrint;
+        _chkShowFilters.IsChecked = p.ShowFilters;
+        _chkShowOrigin.IsChecked = p.ShowOrigin;
+        _chkPageBreak.IsChecked = p.PageBreakGroups;
+        _chkRowNumbers.IsChecked = p.RowNumbers;
+        SetLogo(p.LogoPath, quiet: true);
+        _txtHeader.Text = p.HeaderText;
+        _pdfTexts = new(p.Texts);
+        _colTitles = new(p.ColumnTitles);
+        _pdfColors = new(p.Colors);
+        UpdateTextsLabel();
+        Ui.Fill(_cbHeaderField, choices, p.HeaderField != "" ? p.HeaderField : null);
+        _chkHeaderFiltered.IsChecked = p.HeaderOnlyFiltered;
+        FillHeaderValues(reset: true);
+        _cbHeaderValue.Text = p.HeaderValue != "" ? p.HeaderValue : Loc.T(K.HeaderValueAuto);
     }
 
     // ================================================================== aggiornamenti
